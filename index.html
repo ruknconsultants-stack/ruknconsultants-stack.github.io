@@ -33,6 +33,12 @@
     border: 0; border-radius: 10px; padding: 12px 26px; cursor: pointer; }
   .direct { display: inline-block; margin: 16px 0 0 10px; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff;
     border: 1.5px solid #c5a14e; border-radius: 10px; padding: 10.5px 20px; text-decoration: none; }
+  .peek { background: transparent; color: #e9f1ee; text-decoration: underline; padding: 6px 10px; margin-top: 12px; font-weight: 500; font-size: 14px; }
+  .diag { margin-top: 10px; font-size: 11.5px; opacity: .65; }
+  #peekbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: #1d4b40; color: #fff;
+    font: 13.5px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; border-top: 3px solid #c5a14e; }
+  #peekbar span { flex: 1; }
+  #peekbar button { margin: 0; padding: 8px 14px; font-size: 14px; }
   .hidden { display: none !important; }
   /* Install bar: only when opened in a browser tab, never inside the installed app */
   #inst { position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px;
@@ -47,7 +53,8 @@
 </head>
 <body>
 <div id="inst" class="hidden" role="region" aria-label="Install the app"><span class="t" id="instText"></span><button id="instBtn" type="button" class="hidden">Install</button><button id="instX" type="button" aria-label="Not now">×</button></div>
-<iframe id="app" title="Rukn Accounts" allow="camera; clipboard-write; geolocation"></iframe>
+<iframe id="app" title="Rukn Accounts" credentialless allow="camera; clipboard-write; geolocation"></iframe>
+<div id="peekbar" class="hidden"><span>This is the page Google sent. Send a screenshot of it to the office.</span><button id="peekRetry" type="button">Try again</button></div>
 <div id="cover" role="status" aria-live="polite">
   <img class="mark" src="logo-mark.png" alt="">
   <div class="l1">RUKN</div>
@@ -57,7 +64,7 @@
   <div class="msg">
     <div id="opening" class="dots" aria-label="Opening"><span></span><span></span><span></span></div>
     <div id="note" class="hidden"></div>
-    <button id="retry" type="button" class="hidden">Try again</button><a id="direct" class="direct hidden" target="_blank" rel="noopener">Open in browser</a>
+    <button id="retry" type="button" class="hidden">Try again</button><a id="direct" class="direct hidden" target="_blank" rel="noopener">Open in browser</a><br><button id="peek" type="button" class="peek hidden">Show Google's message</button><div id="diag" class="diag hidden"></div>
   </div>
 </div>
 <script>
@@ -65,7 +72,8 @@
 var APP = 'https://script.google.com/macros/s/AKfycby3ElKFtxV_qv1FhqS9KWDY8TuYEef30TKOmjpm3B-RBdvwvoAYlXMo1oIj8evWSfCQig/exec?app=1';
 var frame = document.getElementById('app'), cover = document.getElementById('cover');
 var opening = document.getElementById('opening'), note = document.getElementById('note'), retry = document.getElementById('retry');
-var direct = document.getElementById('direct');
+var direct = document.getElementById('direct'), peek = document.getElementById('peek'), diag = document.getElementById('diag'), peekbar = document.getElementById('peekbar');
+var frameLoaded = false;
 direct.href = APP.replace(/[?&]app=1/, ''); // the same app as a normal web page: works even where this phone will not show it inside the Rukn app
 var ready = false, slowTimer = null, stuckTimer = null, giveUpTimer = null, tries = 0;
 
@@ -74,12 +82,23 @@ function say(text, showRetry, showDirect) {
   note.textContent = text || ''; note.classList.toggle('hidden', !text);
   retry.classList.toggle('hidden', !showRetry);
   direct.classList.toggle('hidden', !showDirect);
+  peek.classList.toggle('hidden', !showDirect || !frameLoaded);
+  diag.classList.toggle('hidden', !showRetry);
+  if (showRetry) diag.textContent = details();
 }
+// One short line for a screenshot: which browser, whether Google answered, whether the phone is online.
+function details() {
+  var ua = navigator.userAgent, m = ua.match(/(SamsungBrowser|EdgA|OPR|MiuiBrowser|Firefox|Chrome)\/(\d+)/);
+  return (m ? m[1].replace('EdgA', 'Edge').replace('OPR', 'Opera') + ' ' + m[2] : 'browser ?') + (/; wv\)/.test(ua) ? ' (in-app)' : '') +
+    ' · Google answered: ' + (frameLoaded ? 'yes' : 'no') + ' · guest mode: ' + ('credentialless' in frame ? 'yes' : 'no') + ' · online: ' + (navigator.onLine ? 'yes' : 'no');
+}
+peek.onclick = function () { cover.classList.add('gone'); peekbar.classList.remove('hidden'); };
+document.getElementById('peekRetry').onclick = function () { peekbar.classList.add('hidden'); open(); };
 function stopTimers() { clearTimeout(slowTimer); clearTimeout(stuckTimer); clearTimeout(giveUpTimer); }
-function reveal() { ready = true; stopTimers(); cover.classList.add('gone'); }
+function reveal() { ready = true; stopTimers(); peekbar.classList.add('hidden'); cover.classList.add('gone'); }
 function open() {
   ready = false; cover.classList.remove('gone');
-  stopTimers(); tries++;
+  stopTimers(); tries++; frameLoaded = false; peekbar.classList.add('hidden');
   if (!navigator.onLine) { say('No internet connection. The Rukn app needs internet to show and save entries. Turn on mobile data or Wi-Fi.', true); return; }
   say('');
   frame.src = APP + '&t=' + Date.now(); // always the newest version, never an old copy
@@ -88,10 +107,11 @@ function open() {
   // Google sent a page but the app inside did not start: an error page, or this phone does not allow it inside another app.
   frame.onload = function () {
     if (mine !== tries || ready) return;
+    frameLoaded = true;
     clearTimeout(stuckTimer);
     stuckTimer = setTimeout(function () { if (!ready && mine === tries) say('The app is not opening inside the Rukn app on this phone. Tap Open in browser to log in now.', true, true); }, 12000);
   };
-  giveUpTimer = setTimeout(function () { if (!ready) say(navigator.onLine ? 'It is taking too long. Tap Try again, or Open in browser.' : 'No internet connection. Turn on mobile data or Wi-Fi.', true, navigator.onLine); }, 30000);
+  giveUpTimer = setTimeout(function () { if (!ready) say(navigator.onLine ? (frameLoaded ? 'The app is not opening inside the Rukn app on this phone. Tap Open in browser to log in now.' : 'Google is not answering on this phone or network. Tap Try again, or Open in browser.') : 'No internet connection. Turn on mobile data or Wi-Fi.', true, navigator.onLine); }, 30000);
 }
 // The app tells us when it has started ("ready") and when a newer version is waiting ("reload").
 window.addEventListener('message', function (e) {
