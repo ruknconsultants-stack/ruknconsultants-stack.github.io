@@ -1,6 +1,6 @@
 // Keeps the Rukn app's own small files on the phone, so the app opens (and can say "No internet")
 // even without a signal. The accounts themselves always come fresh from Google, never from here.
-const CACHE = 'rukn-app-v3';
+const CACHE = 'rukn-app-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'logo-mark.png'];
 
 self.addEventListener('install', e => {
