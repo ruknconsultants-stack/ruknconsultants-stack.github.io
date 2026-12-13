@@ -20,6 +20,8 @@
     background: linear-gradient(135deg, #1d4b40 0%, #24594c 100%); color: #fff; font-family: Georgia, "Times New Roman", serif; text-align: center; padding: 24px;
     transition: opacity .35s ease; }
   #cover.gone { opacity: 0; pointer-events: none; }
+  .mark { height: 96px; width: auto; margin-bottom: 16px; }
+  .l3 { font-size: 9.5px; letter-spacing: 3px; margin-top: 2px; }
   .l1 { font-size: 46px; letter-spacing: 12px; font-weight: 700; margin-right: -12px; }
   .rule { width: 150px; border-top: 2px solid #c5a14e; margin: 10px 0 8px; }
   .l2 { font: 600 11px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 3.5px; color: #e9ddbd; }
@@ -45,9 +47,11 @@
 <div id="inst" class="hidden" role="region" aria-label="Install the app"><span class="t" id="instText"></span><button id="instBtn" type="button" class="hidden">Install</button><button id="instX" type="button" aria-label="Not now">×</button></div>
 <iframe id="app" title="Rukn Accounts" allow="camera; clipboard-write; geolocation"></iframe>
 <div id="cover" role="status" aria-live="polite">
+  <img class="mark" src="logo-mark.png" alt="">
   <div class="l1">RUKN</div>
   <div class="rule"></div>
   <div class="l2">ENGINEERING CONSULTANTS</div>
+  <div class="l2 l3">PRIVATE LIMITED</div>
   <div class="msg">
     <div id="opening" class="dots" aria-label="Opening"><span></span><span></span><span></span></div>
     <div id="note" class="hidden"></div>
