@@ -30,9 +30,19 @@
   button { margin-top: 16px; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1d2b27; background: #c5a14e;
     border: 0; border-radius: 10px; padding: 12px 26px; cursor: pointer; }
   .hidden { display: none !important; }
+  /* Install bar: only when opened in a browser tab, never inside the installed app */
+  #inst { position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px;
+    background: #1d4b40; color: #fff; border-bottom: 3px solid #c5a14e; font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #inst b { color: #f3e7c6; }
+  #inst .t { flex: 1; }
+  #inst button { margin: 0; }
+  #instBtn { padding: 9px 16px; font-size: 14px; }
+  #instX { padding: 4px 10px; background: transparent; color: #e9f1ee; font-size: 22px; line-height: 1; }
+  body.withbar #app { top: var(--barh, 0px); height: calc(100% - var(--barh, 0px)); }
 </style>
 </head>
 <body>
+<div id="inst" class="hidden" role="region" aria-label="Install the app"><span class="t" id="instText"></span><button id="instBtn" type="button" class="hidden">Install</button><button id="instX" type="button" aria-label="Not now">×</button></div>
 <iframe id="app" title="Rukn Accounts" allow="camera; clipboard-write; geolocation"></iframe>
 <div id="cover" role="status" aria-live="polite">
   <div class="l1">RUKN</div>
@@ -77,6 +87,41 @@ window.addEventListener('message', function (e) {
 retry.onclick = open;
 window.addEventListener('online', function () { if (!ready) open(); });
 open();
+
+// ---------- Install helper ----------
+// Opened from a plain shortcut or a link, the app runs in a Chrome tab. Offer the real install (full screen, own icon).
+var standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+var bar = document.getElementById('inst'), barText = document.getElementById('instText'), instBtn = document.getElementById('instBtn'), deferred = null;
+function snoozed() { try { return Date.now() < +(localStorage.getItem('rukn_inst_snooze') || 0); } catch (e) { return false; } }
+function showBar(html, canInstall) {
+  if (standalone || snoozed()) return;
+  barText.innerHTML = html; instBtn.classList.toggle('hidden', !canInstall);
+  bar.classList.remove('hidden'); document.body.classList.add('withbar');
+  document.documentElement.style.setProperty('--barh', bar.offsetHeight + 'px');
+}
+function hideBar() { bar.classList.add('hidden'); document.body.classList.remove('withbar'); }
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); deferred = e;
+  showBar('<b>Install the Rukn app</b>: full screen, with its own icon.', true);
+});
+instBtn.onclick = function () {
+  if (!deferred) return;
+  deferred.prompt();
+  deferred.userChoice.then(function (c) { deferred = null; if (c && c.outcome === 'accepted') hideBar(); });
+};
+document.getElementById('instX').onclick = function () {
+  try { localStorage.setItem('rukn_inst_snooze', String(Date.now() + 3 * 864e5)); } catch (e) {}
+  hideBar();
+};
+window.addEventListener('appinstalled', function () {
+  deferred = null;
+  showBar('<b>Installed.</b> Open <b>Rukn</b> from your home screen and remove any old Rukn icon.', false);
+});
+if (!standalone) setTimeout(function () {
+  if (deferred || !bar.classList.contains('hidden')) return;
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) showBar('For the full-screen app: tap <b>Share</b> → <b>Add to Home Screen</b>.', false);
+  else if (/Android/.test(navigator.userAgent)) showBar('Open in Chrome. For the full-screen app: tap <b>⋮</b> → <b>Install app</b> (or <b>Open in app</b>).', false);
+}, 4000);
 
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 </script>
