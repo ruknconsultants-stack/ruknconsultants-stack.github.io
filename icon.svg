@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d4b40"/>
+      <stop offset="1" stop-color="#24594c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#g)"/>
+  <rect x="26" y="26" width="460" height="460" rx="84" fill="none" stroke="#c5a14e" stroke-opacity=".35" stroke-width="3"/>
+  <text x="263" y="282" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="112" letter-spacing="14" fill="#ffffff">RUKN</text>
+  <line x1="150" y1="330" x2="362" y2="330" stroke="#c5a14e" stroke-width="8" stroke-linecap="round"/>
+  <text x="256" y="378" text-anchor="middle" font-family="system-ui, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="25" letter-spacing="6" fill="#e9ddbd">ACCOUNTS</text>
+</svg>

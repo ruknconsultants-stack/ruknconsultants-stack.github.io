@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rukn Accounts</title>
+<meta name="description" content="Rukn Engineering Consultants: staff accounts app">
+<meta name="theme-color" content="#1d4b40">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rukn">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f3f2ed; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #f3f2ed; }
+  #cover { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: linear-gradient(135deg, #1d4b40 0%, #24594c 100%); color: #fff; font-family: Georgia, "Times New Roman", serif; text-align: center; padding: 24px;
+    transition: opacity .35s ease; }
+  #cover.gone { opacity: 0; pointer-events: none; }
+  .l1 { font-size: 46px; letter-spacing: 12px; font-weight: 700; margin-right: -12px; }
+  .rule { width: 150px; border-top: 2px solid #c5a14e; margin: 10px 0 8px; }
+  .l2 { font: 600 11px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 3.5px; color: #e9ddbd; }
+  .msg { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin-top: 34px; min-height: 48px; max-width: 320px; color: #e9f1ee; }
+  .dots span { display: inline-block; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: #c5a14e; animation: b 1.2s infinite ease-in-out; }
+  .dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
+  button { margin-top: 16px; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1d2b27; background: #c5a14e;
+    border: 0; border-radius: 10px; padding: 12px 26px; cursor: pointer; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<iframe id="app" title="Rukn Accounts" allow="camera; clipboard-write; geolocation"></iframe>
+<div id="cover" role="status" aria-live="polite">
+  <div class="l1">RUKN</div>
+  <div class="rule"></div>
+  <div class="l2">ENGINEERING CONSULTANTS</div>
+  <div class="msg">
+    <div id="opening" class="dots" aria-label="Opening"><span></span><span></span><span></span></div>
+    <div id="note" class="hidden"></div>
+    <button id="retry" type="button" class="hidden">Try again</button>
+  </div>
+</div>
+<script>
+// The Rukn accounts web app (Google Apps Script). "app=1" tells it that it is inside this installed app.
+var APP = 'https://script.google.com/macros/s/AKfycby3ElKFtxV_qv1FhqS9KWDY8TuYEef30TKOmjpm3B-RBdvwvoAYlXMo1oIj8evWSfCQig/exec?app=1';
+var frame = document.getElementById('app'), cover = document.getElementById('cover');
+var opening = document.getElementById('opening'), note = document.getElementById('note'), retry = document.getElementById('retry');
+var ready = false, slowTimer = null, giveUpTimer = null;
+
+function say(text, showRetry) {
+  opening.classList.toggle('hidden', !!showRetry);
+  note.textContent = text || ''; note.classList.toggle('hidden', !text);
+  retry.classList.toggle('hidden', !showRetry);
+}
+function reveal() { ready = true; clearTimeout(slowTimer); clearTimeout(giveUpTimer); cover.classList.add('gone'); }
+function open() {
+  ready = false; cover.classList.remove('gone');
+  clearTimeout(slowTimer); clearTimeout(giveUpTimer);
+  if (!navigator.onLine) { say('No internet connection. The Rukn app needs internet to show and save entries. Turn on mobile data or Wi-Fi.', true); return; }
+  say('');
+  frame.src = APP + '&t=' + Date.now(); // always the newest version, never an old copy
+  slowTimer = setTimeout(function () { if (!ready) say('The network is slow. Still opening…'); }, 8000);
+  giveUpTimer = setTimeout(function () { if (!ready) say('It is taking too long. Check the internet and try again.', true); }, 45000);
+}
+// The app tells us when it has started ("ready") and when a newer version is waiting ("reload").
+window.addEventListener('message', function (e) {
+  var host = ''; try { host = new URL(e.origin).hostname; } catch (x) {}
+  if (!/(^|\.)googleusercontent\.com$|^script\.google\.com$/.test(host)) return;
+  var d = e.data || {};
+  if (d.rukn === 'ready') reveal();
+  if (d.rukn === 'reload') open();
+});
+retry.onclick = open;
+window.addEventListener('online', function () { if (!ready) open(); });
+open();
+
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
+</body>
+</html>
